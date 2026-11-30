@@ -71,6 +71,8 @@ body {
   background-color: var(--bg);
 
   min-height: 100vh;
+  /* Mobile browsers count the hidden address bar in `vh`, which makes the page scroll for nothing */
+  min-height: 100dvh;
   margin: 0;
 
   display: flex;
