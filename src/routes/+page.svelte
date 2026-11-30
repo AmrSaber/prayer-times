@@ -12,7 +12,7 @@
   } from '#lib/stores/index.ts';
   import { Timing, type HijriDate } from '#lib/types/index.ts';
   import type { DayTimings } from '#lib/types/pure.ts';
-  import type { Day } from '#lib/types/index.ts';
+  import type { Day, Location } from '#lib/types/index.ts';
   import { getFirstThirdOfNight, getLastThirdOfNight, getMidnight, localToday } from '#lib/utils/index.ts';
   import { fade } from 'svelte/transition';
   import { getTranslator } from '#lib/i18n/index.ts';
@@ -38,7 +38,8 @@
 
   let isLoading = $state(false);
   let loadFailed = $state(false);
-  let timingsUnavailable = $state(false);
+  // Set when the mosque has no times today; holds the mosque to name on the page
+  let unavailable: { location?: Location } | null = $state(null);
   let showChangeMosque = $state(false);
 
   let dayTimings: DayTimings | null = $state(null);
@@ -123,10 +124,10 @@
       $lastTimings = { key, response };
       show(response.day);
       loadFailed = false;
-      timingsUnavailable = false;
+      unavailable = null;
     } catch (err) {
       console.error(err);
-      timingsUnavailable = err instanceof TimingsUnavailableError;
+      unavailable = err instanceof TimingsUnavailableError ? { location: err.location } : null;
       loadFailed = !hasCurrentData;
     } finally {
       isLoading = false;
@@ -233,29 +234,24 @@
   </Title>
 
   {#if loadFailed}
-    <section class="card failed">
-      {#if timingsUnavailable}
+    {#if unavailable != null}
+      {@render mosqueCard(unavailable.location, false)}
+      <section class="card failed">
         <p>{t('timings-unavailable')}</p>
         <button class="pill" onclick={() => (showChangeMosque = true)}>{t('change-mosque')}</button>
-      {:else}
+      </section>
+    {:else}
+      <section class="card failed">
         <p>{t('load-failed')}</p>
         <button class="pill" onclick={load}>{t('retry')}</button>
-      {/if}
-    </section>
+      </section>
+    {/if}
   {:else if isLoading}
     <div class="skeleton" style="height: 4rem; margin-bottom: 1rem"></div>
     <div class="skeleton" style="height: 10rem; margin-bottom: 1rem"></div>
     <div class="skeleton" style="height: 16rem"></div>
   {:else}
-    <section class="card mosque">
-      <div class="mosque-info" title={t('displaying-from')}>
-        <h3>{$selectedLanguage === 'ar' ? (location?.titleAr ?? location?.title) : location?.title}</h3>
-        <div class="muted small">
-          {$selectedLanguage === 'ar' ? (location?.subtitleAr ?? location?.subtitle) : location?.subtitle}
-        </div>
-      </div>
-      <button class="pill" onclick={() => (showChangeMosque = true)}>{t('change')}</button>
-    </section>
+    {@render mosqueCard(location, true)}
 
     <section class="card hero" class:imminent={isImminent}>
       <div class="hero-label">
@@ -335,6 +331,20 @@
     </section>
   {/if}
 </div>
+
+{#snippet mosqueCard(loc: Location | undefined, changeable: boolean)}
+  <section class="card mosque">
+    <div class="mosque-info" title={t('displaying-from')}>
+      <h3>{$selectedLanguage === 'ar' ? (loc?.titleAr ?? loc?.title) : loc?.title}</h3>
+      <div class="muted small">
+        {$selectedLanguage === 'ar' ? (loc?.subtitleAr ?? loc?.subtitle) : loc?.subtitle}
+      </div>
+    </div>
+    {#if changeable}
+      <button class="pill" onclick={() => (showChangeMosque = true)}>{t('change')}</button>
+    {/if}
+  </section>
+{/snippet}
 
 {#if showChangeMosque}
   <ChangeMosque onClose={closeChangeMosque} />

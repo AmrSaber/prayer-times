@@ -18,7 +18,8 @@ export async function respond<T>(work: () => Promise<T>, { maxAgeSeconds = 0 } =
     const headers = maxAgeSeconds > 0 ? { 'cache-control': `public, max-age=${maxAgeSeconds}` } : undefined;
     return json(await work(), { headers });
   } catch (err) {
-    if (err instanceof TimingsUnavailableError) return json({ error: TimingsUnavailableError.code }, { status: 404 });
+    if (err instanceof TimingsUnavailableError)
+      return json({ error: TimingsUnavailableError.code, location: err.location }, { status: 404 });
 
     console.error(err);
     return json({ error: 'upstream unavailable' }, { status: 502 });

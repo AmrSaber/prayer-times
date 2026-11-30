@@ -20,16 +20,11 @@ export const Api = {
 
 async function get<T>(path: string): Promise<T> {
   const response = await fetch(path);
-  if (
-    response.status === 404 &&
-    (
-      await response
-        .clone()
-        .json()
-        .catch(() => null)
-    )?.error === TimingsUnavailableError.code
-  ) {
-    throw new TimingsUnavailableError();
+  if (response.status === 404) {
+    const body = await response.json().catch(() => null);
+    if (body?.error === TimingsUnavailableError.code) {
+      throw Object.assign(new TimingsUnavailableError(), { location: body.location });
+    }
   }
   if (!response.ok) throw new Error(`${path} responded ${response.status}`);
   return response.json();

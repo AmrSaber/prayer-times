@@ -42,7 +42,7 @@ export const myMasjid: Provider = {
     let model = await cached(key, () => ((loaded = true), load()));
 
     try {
-      return { location: toLocation(model.masjidDetails), day: toDay(model, date) };
+      return answer(model, date);
     } catch (err) {
       // A copy from the cache might predate an upstream fix; a copy fetched just now can't be fresher
       if (!(err instanceof TimingsUnavailableError) || loaded) throw err;
@@ -50,9 +50,20 @@ export const myMasjid: Provider = {
 
     (await getCacheStore()).delete(key);
     model = await cached(key, load);
-    return { location: toLocation(model.masjidDetails), day: toDay(model, date) };
+    return answer(model, date);
   },
 };
+
+function answer(model: TimingsModel, date: string) {
+  const location = toLocation(model.masjidDetails);
+
+  try {
+    return { location, day: toDay(model, date) };
+  } catch (err) {
+    if (err instanceof TimingsUnavailableError) err.location = location;
+    throw err;
+  }
+}
 
 export function getCountries(): Promise<Country[]> {
   return cached('my-masjid::countries', () => get<Country[]>('Country/GetAllCountries'));
