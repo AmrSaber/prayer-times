@@ -21,6 +21,8 @@ export default {
   search: 'بحث…',
   'load-failed': 'تعذّر تحميل المواقيت',
   retry: 'إعادة المحاولة',
+  'timings-unavailable': 'لا تتوفر مواقيت اليوم للمسجد المختار',
+  'change-mosque': 'تغيير المسجد',
   'times-from': 'المواقيت من',
   'source-fallback': 'موقع المسجد غير متاح',
   'no-results': 'لا توجد نتائج',

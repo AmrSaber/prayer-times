@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { TimingsUnavailableError } from '#lib/errors.ts';
 import { toDay, toLocation, type TimingsModel } from './my-masjid';
 
 const model = {
@@ -35,7 +36,7 @@ describe('my-masjid provider', () => {
   });
 
   test('throws when the day is missing', () => {
-    expect(() => toDay(model, '2026-10-28')).toThrow();
+    expect(() => toDay(model, '2026-10-28')).toThrow(TimingsUnavailableError);
   });
 
   test('keeps the first mosque name only', () => {

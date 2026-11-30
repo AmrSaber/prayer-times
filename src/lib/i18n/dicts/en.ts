@@ -21,6 +21,8 @@ export default {
   search: 'Search…',
   'load-failed': 'Could not load prayer times',
   retry: 'Retry',
+  'timings-unavailable': 'The selected mosque has no prayer times for today',
+  'change-mosque': 'Change mosque',
   'times-from': 'Times from',
   'source-fallback': "the mosque's own site is unavailable",
   'no-results': 'No results',

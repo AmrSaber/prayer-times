@@ -1,0 +1,8 @@
+/** The source has no timetable for the selected mosque on the requested day. Shared so the client can recognise it. */
+export class TimingsUnavailableError extends Error {
+  static readonly code = 'timings-unavailable';
+
+  constructor(date?: string) {
+    super(`no timings${date ? ` for ${date}` : ''}`);
+  }
+}

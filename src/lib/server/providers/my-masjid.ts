@@ -1,4 +1,5 @@
-import { cached } from '#lib/server/cache/index.ts';
+import { TimingsUnavailableError } from '#lib/errors.ts';
+import { cached, getCacheStore } from '#lib/server/cache/index.ts';
 import type { Day, Location, MosqueOption, Selection } from '#lib/types/index.ts';
 import type {
   City,
@@ -33,10 +34,22 @@ export const myMasjid: Provider = {
   async getTimings(selection: Selection, date: string) {
     if (selection.mosque == null) throw new Error('mosque is required');
 
-    const model = await cached(`my-masjid::timings::${selection.mosque}`, () =>
-      get<TimingsModel>(`TimingsInfoScreen/GetMasjidTimings?GuidId=${encodeURIComponent(selection.mosque!)}`),
-    );
+    const key = `my-masjid::timings::${selection.mosque}`;
+    const load = () =>
+      get<TimingsModel>(`TimingsInfoScreen/GetMasjidTimings?GuidId=${encodeURIComponent(selection.mosque!)}`);
 
+    let loaded = false;
+    let model = await cached(key, () => ((loaded = true), load()));
+
+    try {
+      return { location: toLocation(model.masjidDetails), day: toDay(model, date) };
+    } catch (err) {
+      // A copy from the cache might predate an upstream fix; a copy fetched just now can't be fresher
+      if (!(err instanceof TimingsUnavailableError) || loaded) throw err;
+    }
+
+    (await getCacheStore()).delete(key);
+    model = await cached(key, load);
     return { location: toLocation(model.masjidDetails), day: toDay(model, date) };
   },
 };
@@ -70,7 +83,7 @@ export function toDay(model: TimingsModel, date: string): Day {
   const [, month, day] = date.split('-').map(Number);
 
   const timing = model.salahTimings.find((t) => t.day == day && t.month == month);
-  if (timing == null) throw new Error(`no timings for ${date}`);
+  if (timing == null) throw new TimingsUnavailableError(date);
 
   return {
     date,

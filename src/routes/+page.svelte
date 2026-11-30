@@ -19,6 +19,7 @@
   import type { Language } from '#lib/i18n/enums.ts';
   import Title from '#lib/components/Title.svelte';
   import { EGYPT_ID, UK_ID } from '#lib/constants.ts';
+  import { TimingsUnavailableError } from '#lib/errors.ts';
   import ChangeMosque from '#lib/components/ChangeMosque.svelte';
 
   type PrayerKey = 'fajr' | 'zuhr' | 'asr' | 'maghrib' | 'isha';
@@ -37,6 +38,7 @@
 
   let isLoading = $state(false);
   let loadFailed = $state(false);
+  let timingsUnavailable = $state(false);
   let showChangeMosque = $state(false);
 
   let dayTimings: DayTimings | null = $state(null);
@@ -121,8 +123,10 @@
       $lastTimings = { key, response };
       show(response.day);
       loadFailed = false;
+      timingsUnavailable = false;
     } catch (err) {
       console.error(err);
+      timingsUnavailable = err instanceof TimingsUnavailableError;
       loadFailed = !hasCurrentData;
     } finally {
       isLoading = false;
@@ -230,8 +234,13 @@
 
   {#if loadFailed}
     <section class="card failed">
-      <p>{t('load-failed')}</p>
-      <button class="pill" onclick={load}>{t('retry')}</button>
+      {#if timingsUnavailable}
+        <p>{t('timings-unavailable')}</p>
+        <button class="pill" onclick={() => (showChangeMosque = true)}>{t('change-mosque')}</button>
+      {:else}
+        <p>{t('load-failed')}</p>
+        <button class="pill" onclick={load}>{t('retry')}</button>
+      {/if}
     </section>
   {:else if isLoading}
     <div class="skeleton" style="height: 4rem; margin-bottom: 1rem"></div>

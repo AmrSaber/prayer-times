@@ -1,3 +1,4 @@
+import { TimingsUnavailableError } from './errors';
 import type { HijriDate, MosqueOption, Selection, TimingsResponse } from './types';
 import type { City, Country } from './types/pure';
 
@@ -19,6 +20,17 @@ export const Api = {
 
 async function get<T>(path: string): Promise<T> {
   const response = await fetch(path);
+  if (
+    response.status === 404 &&
+    (
+      await response
+        .clone()
+        .json()
+        .catch(() => null)
+    )?.error === TimingsUnavailableError.code
+  ) {
+    throw new TimingsUnavailableError();
+  }
   if (!response.ok) throw new Error(`${path} responded ${response.status}`);
   return response.json();
 }
